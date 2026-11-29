@@ -1,7 +1,8 @@
-const CACHE_NAME = 'gpt-image-playground-v0.9.8'
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './pwa-icon.svg', './pwa-maskable-icon.svg', './color-mode.js']
+const CACHE_NAME = 'gpt-image-playground-v0.9.8-custom-2'
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './pwa-icon.svg', './pwa-maskable-icon.svg', './color-mode.js', './config.js']
 const APP_SHELL_URLS = new Set(APP_SHELL.map((path) => new URL(path, self.registration.scope).href))
 const ASSETS_PATH = new URL('./assets/', self.registration.scope).pathname
+const CONFIG_URL = new URL('./config.js', self.registration.scope).href
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -26,6 +27,22 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+
+  // 网页部署时可单独替换配置文件，联网时校验更新，离线时使用缓存。
+  if (url.href === CONFIG_URL) {
+    event.respondWith(
+      fetch(request, { cache: 'no-cache' })
+        .then(async (response) => {
+          if (response.ok) {
+            const cache = await caches.open(CACHE_NAME)
+            await cache.put(request, response.clone())
+          }
+          return response
+        })
+        .catch(() => caches.match(request)),
+    )
+    return
+  }
 
   // 只缓存顶层页面；公告卡片中的 iframe 也是导航请求，不能写进 index.html 的缓存
   if (request.mode === 'navigate' && request.destination === 'document') {

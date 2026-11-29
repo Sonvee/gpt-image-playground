@@ -1,5 +1,6 @@
 import type { ApiProfile, CustomProviderDefinition } from '../types'
 import { BUILT_IN_PROVIDER_IDS, DEFAULT_FAL_BASE_URL } from './apiProfiles'
+import { appConfig } from './appConfig'
 import { buildApiUrl, readClientDevProxyConfig } from './devProxy'
 import { getApiErrorMessage } from './imageApiShared'
 import { getByPath } from './imageProviderMappings'
@@ -9,7 +10,7 @@ export async function fetchProviderModels(profile: ApiProfile, useProxy: boolean
   if (!mapping && !BUILT_IN_PROVIDER_IDS.has(profile.provider)) throw new Error('自定义服务商尚未配置模型列表映射')
   const google = profile.provider === 'google'
   const fal = profile.provider === 'fal'
-  const base = profile.baseUrl.trim()
+  const base = appConfig.app_api_url || profile.baseUrl.trim()
   if (!fal && !useProxy && !base) throw new Error('请先填写 API URL')
 
   const path = mapping?.path ?? (profile.provider === 'xai' ? 'image-generation-models' : 'models')

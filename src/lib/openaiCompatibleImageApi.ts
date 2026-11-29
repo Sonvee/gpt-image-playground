@@ -1,4 +1,5 @@
 import { createSettingsForApiProfile, shouldReturnBase64 } from './apiProfiles'
+import { appConfig } from './appConfig'
 import { DEFAULT_STREAM_PARTIAL_IMAGES, type ApiProfile, type CustomProviderDefinition, type CustomProviderPollMapping, type CustomProviderResultMapping, type CustomProviderSubmitMapping, type ImageApiResponse, type ImageResponseItem, type ResponsesApiResponse, type ResponsesOutputItem, type TaskParams } from '../types'
 import { assertInputImageLimit } from './inputImageLimits'
 import { dataUrlToBlob, imageDataUrlToPngBlob, maskDataUrlToPngBlob } from './canvasImage'
@@ -912,7 +913,9 @@ async function submitCustomRequest(mapping: CustomProviderSubmitMapping, opts: C
   if (method !== 'GET') {
     if (contentType === 'multipart') {
       const formData = await createCustomMultipartBody(mapping, opts, context)
-      if (shouldReturnBase64(profile)) {
+      if (appConfig.app_response_format === 'b64_json') {
+        formData.set('response_format', appConfig.app_response_format)
+      } else if (shouldReturnBase64(profile)) {
         formData.append('response_format', 'b64_json')
       }
       body = formData

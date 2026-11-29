@@ -4,12 +4,15 @@ import { createRoot } from 'react-dom/client'
 import 'streamdown/styles.css'
 import 'katex/dist/katex.min.css'
 import './index.css'
+import { appConfig } from './lib/appConfig'
 import { getProxySetting } from './lib/networkProxy'
 import { installBrowserBehaviorGuards, installExternalLinkHandler, isTauri, TITLEBAR_HEIGHT } from './lib/platform'
 import { installTauriLog } from './lib/tauriLog'
 import { installTauriStorageFlush, loadTauriStorage } from './lib/tauriStorage'
 import { installMobileViewportGuards } from './lib/viewport'
 
+document.title = appConfig.app_title
+document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', appConfig.app_title)
 installMobileViewportGuards()
 
 // 经典滚动条占着右侧一整列，会伸进顶栏和标题栏，此时改用细滚动条并让页面在 [data-page-scroll] 里滚动（见 index.css）；

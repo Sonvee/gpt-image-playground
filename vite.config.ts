@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -51,7 +51,17 @@ export default defineConfig(async ({ command, mode }) => {
   const devProxyConfig = command === 'serve' ? loadDevProxyConfig() : null
 
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        name: 'include-license-files',
+        apply: 'build',
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: 'LICENSE', source: readFileSync('LICENSE') })
+          this.emitFile({ type: 'asset', fileName: 'third-party-notices.txt', source: readFileSync('src/assets/third-party-notices.txt') })
+        },
+      } satisfies Plugin,
+    ],
     base: './',
     envDir,
     define: {

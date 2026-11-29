@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { setUpdateModalOpen, useReleaseUpdates } from '../hooks/useReleaseUpdates'
 import { useTooltip } from '../hooks/useTooltip'
 import { detectOs } from '../lib/announcements'
+import { appConfig } from '../lib/appConfig'
 import { getPageScroller, getPageScrollTop } from '../lib/pageScroll'
 import { isTauri } from '../lib/platform'
 import { RELEASES_PAGE_URL, shouldShowUpdate } from '../lib/releaseUpdates'
@@ -19,7 +20,7 @@ type BeforeInstallPromptEvent = Event & {
 }
 
 // 客户端目前只有 Windows 版，只向网页版的 Windows 用户显示下载入口
-const SHOW_CLIENT_DOWNLOAD = !isTauri
+const SHOW_CLIENT_DOWNLOAD = appConfig.app_download_show && !isTauri
   && detectOs(navigator.userAgent, (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform, navigator.maxTouchPoints) === 'windows'
 
 function isInstalledPwa() {
@@ -179,28 +180,18 @@ export default function Header() {
         <div className="safe-area-x safe-header-inner max-w-7xl mx-auto flex items-center justify-between relative">
           <div className="flex-1 min-w-0 pr-2 flex items-center gap-2">
             <h1 className="inline-flex min-w-0 items-start relative mr-2">
-              {showFavoriteCollectionTitle ? (
-                <>
-                  <span className="min-w-0 truncate text-[17px] font-bold tracking-tight text-gray-800 dark:text-gray-100 sm:hidden" title={favoriteCollectionTitle}>{favoriteCollectionTitle}</span>
-                  <a
-                    href="https://github.com/CookSleep/gpt_image_playground"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hidden text-lg font-bold tracking-tight text-gray-800 transition-colors hover:text-gray-600 dark:text-gray-100 dark:hover:text-gray-300 sm:inline"
-                  >
-                    GPT Image Playground
-                  </a>
-                </>
-              ) : (
-                <a
-                  href="https://github.com/CookSleep/gpt_image_playground"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[17px] sm:text-lg font-bold tracking-tight text-gray-800 dark:text-gray-100 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                >
-                  GPT Image Playground
-                </a>
+              {showFavoriteCollectionTitle && (
+                <span className="min-w-0 truncate text-[17px] font-bold tracking-tight text-gray-800 dark:text-gray-100 sm:hidden" title={favoriteCollectionTitle}>{favoriteCollectionTitle}</span>
               )}
+              <a
+                href={appConfig.app_title_link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`min-w-0 items-center gap-1.5 text-[17px] font-bold text-gray-800 transition-colors hover:text-gray-600 dark:text-gray-100 dark:hover:text-gray-300 sm:text-lg ${showFavoriteCollectionTitle ? 'hidden sm:inline-flex' : 'inline-flex'}`}
+              >
+                <img src={`${import.meta.env.BASE_URL}pwa-icon.svg`} alt="" width={24} height={24} className="size-6 shrink-0" />
+                <span className="truncate">{appConfig.app_title}</span>
+              </a>
               {/* 透明伪元素把点击区域扩大到 32px 以上，外观不变 */}
               {hasUpdate && latestRelease && (
                 <button

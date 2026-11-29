@@ -14,7 +14,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "GPT Image Playground",
+        "title": "SV API 演练场",
         "width": 1280,
         "height": 820,
         "minWidth": 800,

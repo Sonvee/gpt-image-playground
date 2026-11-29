@@ -1,7 +1,7 @@
 {
-  "name": "GPT Image Playground",
-  "short_name": "GPT Image",
-  "description": "GPT Image Playground 图像生成工作台",
+  "name": "SV API 演练场",
+  "short_name": "SV API 演练场",
+  "description": "SV API 演练场图像生成工作台",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

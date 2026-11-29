@@ -31,6 +31,65 @@ describe('callImageApi', () => {
     vi.useRealTimers()
   })
 
+  it.each([
+    { apiUrl: ' https://api.aisove.top/v1 ', expected: 'https://api.aisove.top/v1' },
+    { apiUrl: '', expected: 'https://example.com/v1' },
+  ])('requests the effective API URL when app_api_url is "$apiUrl"', async ({ apiUrl, expected }) => {
+    vi.stubGlobal('window', { __APP_CONFIG__: { app_api_url: apiUrl } })
+    vi.resetModules()
+    try {
+      const { callImageApi: callImageApiWithConfig } = await import('./api')
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({
+        data: [{ b64_json: 'aW1hZ2U=' }],
+      }))
+      const profile = createDefaultOpenAIProfile({ baseUrl: 'https://example.com/v1', apiKey: 'test-key' })
+
+      await callImageApiWithConfig({
+        settings: { ...DEFAULT_SETTINGS, baseUrl: profile.baseUrl, activeProfileId: profile.id, profiles: [profile] },
+        prompt: 'prompt',
+        params: { ...DEFAULT_PARAMS },
+        inputImageDataUrls: [],
+      })
+
+      expect(fetchMock.mock.calls[0][0]).toBe(`${expected}/images/generations`)
+      expect(profile.baseUrl).toBe('https://example.com/v1')
+    } finally {
+      vi.unstubAllGlobals()
+      vi.resetModules()
+    }
+  })
+
+  it.each([
+    { responseFormat: 'b64_json', expected: 'b64_json' },
+    { responseFormat: '', expected: undefined },
+  ])('applies the public response format $responseFormat over the saved choice', async ({ responseFormat, expected }) => {
+    vi.stubGlobal('window', { __APP_CONFIG__: { app_response_format: responseFormat } })
+    vi.resetModules()
+    try {
+      const { callImageApi: callImageApiWithConfig } = await import('./api')
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+        data: [{ b64_json: 'aW1hZ2U=' }],
+      })))
+      const profile = createDefaultOpenAIProfile({
+        baseUrl: 'https://example.com/v1', apiKey: 'test-key', apiMode: 'images', responseFormatB64Json: false,
+      })
+
+      await callImageApiWithConfig({
+        settings: { ...DEFAULT_SETTINGS, activeProfileId: profile.id, profiles: [profile] },
+        prompt: 'prompt',
+        params: { ...DEFAULT_PARAMS },
+        inputImageDataUrls: [],
+      })
+
+      const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body))
+      expect(body.response_format).toBe(expected)
+      expect(profile.responseFormatB64Json).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+      vi.resetModules()
+    }
+  })
+
   it.each([false, true])(
     'adds the prompt rewrite guard on Responses API when Codex CLI mode is %s',
     async (codexCli) => {

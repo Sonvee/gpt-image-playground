@@ -18,6 +18,7 @@ import type {
   RetryMode,
 } from '../types'
 import { DEFAULT_AGENT_MAX_TOOL_ROUNDS, DEFAULT_STREAM_PARTIAL_IMAGES, DEFAULT_ZIP_DOWNLOAD_ROUTES, ZIP_DOWNLOAD_ROUTE_VALUES } from '../types'
+import { appConfig } from './appConfig'
 import { customProviderSupportsNativeTransparentBackground } from './customProviderCapabilities'
 import { shouldUseApiProxy } from './devProxy'
 import { normalizeReasoningEffort, normalizeStreamPartialImages, parseDefaultApiUrl } from './defaultApiUrl'
@@ -987,11 +988,11 @@ export function normalizeModelList(value: string) {
   return splitModelList(value).join(', ')
 }
 
-/** 将模型列表解析为实际请求使用的单个模型，优先使用 preferred，其次是首页选中的模型 */
+/** 解析实际请求使用的配置。模型优先使用 preferred，其次是首页选中的模型；站点固定地址仅作用于解析结果。 */
 export function resolveApiProfileModel(profile: ApiProfile, preferred?: string, customProvider?: CustomProviderDefinition | null): ApiProfile {
   const models = splitModelList(profile.model)
   const model = [preferred, profile.selectedModel].find((item) => item && models.includes(item)) ?? models[0] ?? profile.model
-  const resolved = { ...profile, model }
+  const resolved = { ...profile, baseUrl: appConfig.app_api_url || profile.baseUrl, model }
   const family = getImageModelFamily(resolved)
   if (family) {
     return { ...resolved, codexCli: false, streamImages: false, transparentBackgroundMethod: family === 'seedream' && (!customProvider || customProviderSupportsNativeTransparentBackground(customProvider, model)) ? resolved.transparentBackgroundMethod : 'local' }
@@ -1506,6 +1507,7 @@ export const DEFAULT_SETTINGS: AppSettings = normalizeSettings({
 })
 
 export function shouldReturnBase64(profile: Pick<ApiProfile, 'baseUrl' | 'responseFormatB64Json'>) {
+  if (appConfig.app_response_format === 'b64_json') return true
   if (profile.responseFormatB64Json !== undefined) return profile.responseFormatB64Json
   if (isTauri) return false
   try {

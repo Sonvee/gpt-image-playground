@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react
 import { createPortal } from 'react-dom'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
 import { normalizeBaseUrl } from '../lib/api'
+import { appConfig } from '../lib/appConfig'
 import { customProviderSupportsNativeTransparentBackground } from '../lib/customProviderCapabilities'
 import { hasActiveDataOperations, trackDataTransfer } from '../lib/dataOperations'
 import { useSettingsDataTransfer } from '../lib/dataProgress'
@@ -253,11 +254,14 @@ export default function SettingsModal() {
   const activeProfile = draft.profiles.find((profile) => profile.id === draft.activeProfileId) ?? draft.profiles[0] ?? getActiveApiProfile(draft)
   const activePresetDescription = getPresetProfileDescription(activeProfile.id)
   const activeProfileLocked = isPresetProfileLocked(activeProfile.id)
+  const apiUrlLocked = Boolean(appConfig.app_api_url)
+  const responseFormatLocked = appConfig.app_response_format === 'b64_json'
   const activeProviderIsOpenAICompatible = isOpenAICompatibleProvider(draft, activeProfile.provider)
   const nativeImageProvider = activeProfile.provider === 'google' || activeProfile.provider === 'xai' || activeProfile.provider === 'bytedance' ? NATIVE_IMAGE_PROVIDERS[activeProfile.provider] : null
   const activeProviderUsesApiUrl = activeProviderIsOpenAICompatible || activeProfile.provider === 'fal' || Boolean(nativeImageProvider)
   const activeCustomProvider = getCustomProviderDefinition(draft, activeProfile.provider)
   const resolvedActiveProfile = resolveApiProfileModel(activeProfile, undefined, activeCustomProvider)
+  const returnBase64 = shouldReturnBase64(resolvedActiveProfile)
   const activeImageFamily = getImageModelFamily(resolvedActiveProfile)
   const activeCustomProviderSupportsNativeTransparentBackground = (!activeImageFamily || activeImageFamily === 'seedream') && (!activeCustomProvider || customProviderSupportsNativeTransparentBackground(activeCustomProvider, resolvedActiveProfile.model))
   const activeProfileApiProxyEligible = isProfileApiProxyEligible(draft, activeProfile)
@@ -333,7 +337,7 @@ export default function SettingsModal() {
   const agentProfiles = (presetConfigOnly ? visibleProfiles : draft.profiles)
     .filter((profile) => {
       if (!profile.apiKey.trim()) return false
-      if (profile.baseUrl.trim() || profile.provider === 'fal') return true
+      if (apiUrlLocked || profile.baseUrl.trim() || profile.provider === 'fal') return true
       return apiProxyAvailable && isProfileApiProxyEligible(draft, profile) && (apiProxyLocked || profile.apiProxy)
     })
   const agentTextProfiles = agentProfiles.filter(isAgentTextApiProfile)
@@ -393,7 +397,9 @@ export default function SettingsModal() {
   }, [settings.saveLocationMode])
 
   useEffect(() => {
-    if (showSettings && settingsTabRequest) setActiveTab(settingsTabRequest)
+    if (showSettings && settingsTabRequest) {
+      setActiveTab(settingsTabRequest === 'about' && !appConfig.app_author_show ? 'api' : settingsTabRequest)
+    }
   }, [settingsTabRequest, showSettings])
 
   useLayoutEffect(() => {
@@ -1164,15 +1170,17 @@ export default function SettingsModal() {
                 </svg>
                 数据管理
               </button>
-              <button
-                onClick={() => setActiveTab('about')}
-                className={`whitespace-nowrap flex-shrink-0 flex items-center gap-2.5 px-3 py-2.5 text-sm rounded-xl transition-colors ${activeTab === 'about' ? 'bg-white dark:bg-white/[0.08] shadow-sm text-blue-600 dark:text-blue-400 font-medium' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100/80 dark:hover:bg-white/[0.04]'}`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                关于
-              </button>
+              {appConfig.app_author_show && (
+                <button
+                  onClick={() => setActiveTab('about')}
+                  className={`whitespace-nowrap flex-shrink-0 flex items-center gap-2.5 px-3 py-2.5 text-sm rounded-xl transition-colors ${activeTab === 'about' ? 'bg-white dark:bg-white/[0.08] shadow-sm text-blue-600 dark:text-blue-400 font-medium' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100/80 dark:hover:bg-white/[0.04]'}`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  关于
+                </button>
+              )}
             </nav>
           </div>
 
@@ -1465,9 +1473,10 @@ export default function SettingsModal() {
                   </div>
                   <input
                     aria-label="API URL"
-                    value={activeProfile.baseUrl}
-                    onChange={(e) => updateActiveProfile({ baseUrl: e.target.value })}
-                    onBlur={(e) => commitActiveProfilePatch({ baseUrl: e.target.value })}
+                    value={resolvedActiveProfile.baseUrl}
+                    readOnly={apiUrlLocked}
+                    onChange={apiUrlLocked ? undefined : (e) => updateActiveProfile({ baseUrl: e.target.value })}
+                    onBlur={apiUrlLocked ? undefined : (e) => commitActiveProfilePatch({ baseUrl: e.target.value })}
                     type="text"
                     disabled={apiProxyEnabled || activeProfileLocked}
                     placeholder={nativeImageProvider?.baseUrl ?? (activeProfile.provider === 'fal' ? DEFAULT_FAL_BASE_URL : DEFAULT_SETTINGS.baseUrl)}
@@ -1476,6 +1485,8 @@ export default function SettingsModal() {
                   <div data-selectable-text className="mt-1.5 min-h-[22px] flex items-center text-xs leading-6 text-gray-500 dark:text-gray-500">
                     {apiProxyEnabled ? (
                       <span className="text-yellow-600 dark:text-yellow-500">已开启代理，实际请求目标由部署端决定，此处设置被忽略。</span>
+                    ) : apiUrlLocked ? (
+                      <span>API URL 由站点固定。</span>
                     ) : activeProfile.provider === 'fal' ? (
                       <span>默认使用 <code className="bg-gray-100 dark:bg-white/[0.06] px-1 py-0.5 rounded">{DEFAULT_FAL_BASE_URL}</code>；填写自定义地址时将作为 fal.ai 代理 URL。</span>
                     ) : activeProfile.provider === 'google' || activeProfile.provider === 'bytedance' ? (
@@ -1783,18 +1794,18 @@ export default function SettingsModal() {
                     <span className="block text-sm text-gray-600 dark:text-gray-300">返回 Base64 图片数据</span>
                     <button
                       type="button"
-                      onClick={() => updateActiveProfile({ responseFormatB64Json: !shouldReturnBase64(activeProfile) }, true)}
-                      disabled={activeProfileLocked}
-                      className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${shouldReturnBase64(activeProfile) ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      onClick={() => updateActiveProfile({ responseFormatB64Json: !returnBase64 }, true)}
+                      disabled={responseFormatLocked || activeProfileLocked}
+                      className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${returnBase64 ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'} ${responseFormatLocked ? 'cursor-not-allowed opacity-70' : ''}`}
                       role="switch"
-                      aria-checked={shouldReturnBase64(activeProfile)}
+                      aria-checked={returnBase64}
                       aria-label="返回 Base64 图片数据"
                     >
-                      <span className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform ${shouldReturnBase64(activeProfile) ? 'translate-x-[14px]' : 'translate-x-[2px]'}`} />
+                      <span className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform ${returnBase64 ? 'translate-x-[14px]' : 'translate-x-[2px]'}`} />
                     </button>
                   </div>
                   <div data-selectable-text className="text-xs leading-6 text-gray-500 dark:text-gray-500">
-                    开启后在请求体中追加 <code className="bg-gray-100 dark:bg-white/[0.06] px-1 py-0.5 rounded">response_format: b64_json</code>，使接口直接返回 Base64 编码的图片数据而非 URL。{!isTauri && '由于跨域限制，网页版使用 xAI、字节跳动官方 API URL 时默认开启，手动设置后不随地址变化。'}并非所有服务商和网关都支持此功能。
+                    {responseFormatLocked ? '站点已锁定此项。请求体会带上' : '开启后在请求体中追加'} <code className="bg-gray-100 dark:bg-white/[0.06] px-1 py-0.5 rounded">response_format: b64_json</code>，使接口直接返回 Base64 编码的图片数据而非 URL。{!responseFormatLocked && !isTauri && '由于跨域限制，网页版使用 xAI、字节跳动官方 API URL 时默认开启，手动设置后不随地址变化。'}并非所有服务商和网关都支持此功能。
                   </div>
                 </div>
               )}
@@ -1977,7 +1988,7 @@ export default function SettingsModal() {
 
             {activeTab === 'skill' && isTauri && <SkillSettingsSection />}
 
-            {activeTab === 'about' && <AboutSettingsTab onOpenFontLicenses={() => setShowFontLicenses(true)} />}
+            {appConfig.app_author_show && activeTab === 'about' && <AboutSettingsTab onOpenFontLicenses={() => setShowFontLicenses(true)} />}
           </div>
         </div>
       </div>

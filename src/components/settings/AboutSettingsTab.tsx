@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { checkForUpdates, setUpdateModalOpen, useReleaseUpdates } from '../../hooks/useReleaseUpdates'
+import { appConfig } from '../../lib/appConfig'
 import { compareVersions, LICENSE_URL, MANUAL_CHECK_MIN_INTERVAL_MS } from '../../lib/releaseUpdates'
 import { useStore } from '../../store'
 import { ChevronRightIcon, ExternalLinkIcon, GithubIcon, HistoryIcon, RefreshIcon } from '../icons'
@@ -122,16 +123,19 @@ export default function AboutSettingsTab({ onOpenFontLicenses }: { onOpenFontLic
       <div className="flex items-center gap-4 rounded-2xl border border-transparent bg-black/[0.04] p-4 dark:bg-white/[0.06]">
         <div className="min-w-0 flex-1">
           <h4 className="text-base font-bold text-gray-800 dark:text-gray-100">
+            {appConfig.app_title}
+          </h4>
+          <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">
+            基于{' '}
             <a
               href="https://github.com/CookSleep/gpt_image_playground"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded outline-none underline-offset-2 hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-blue-500/40"
+              className="rounded outline-none underline-offset-2 transition-colors hover:text-gray-700 hover:underline focus-visible:text-gray-700 focus-visible:underline focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:hover:text-gray-200 dark:focus-visible:text-gray-200"
             >
               GPT Image Playground
             </a>
-          </h4>
-          <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">
+            {' · '}
             <a
               href="https://github.com/CookSleep"
               target="_blank"

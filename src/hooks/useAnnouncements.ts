@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Announcement, AnnouncementContext } from '../lib/announcements'
 import { detectOs, filterAnnouncements, parseAnnouncements, parseDismissedAnnouncements } from '../lib/announcements'
+import { appConfig } from '../lib/appConfig'
 import { readLocal, writeLocal } from '../lib/localRecord'
 import { isTauri } from '../lib/platform'
 import { countSuccessfulOutputImages, isAgentTask, useStore } from '../store'
@@ -50,7 +51,9 @@ export function useAnnouncements(ready: boolean) {
     })()
   }, [ready])
 
-  const pending = list.filter((item) => !dismissed.includes(item.id))
+  const pending = list.filter((item) => (
+    !dismissed.includes(item.id) && (appConfig.app_download_show || item.id !== '2026-10-desktop-client')
+  ))
   const dismiss = (ids: string[]) => {
     const next = [...dismissed, ...ids]
     writeLocal(DISMISSED_KEY, JSON.stringify(next))

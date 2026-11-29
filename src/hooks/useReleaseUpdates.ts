@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
+import { appConfig } from '../lib/appConfig'
 import type { ReleaseCache, ReleaseInfo } from '../lib/releaseUpdates'
 import { getReleasesApiUrl, isReleaseCacheFresh, RELEASE_CACHE_TTL_MS, mergeReleasePage, parseReleaseCache, parseReleasePage } from '../lib/releaseUpdates'
 import { readLocal, writeLocal } from '../lib/localRecord'
@@ -102,7 +103,7 @@ let autoChecked = false
 /** 启动时检查一次更新（开发模式下 StrictMode 会执行两次 effect，用模块级标记保证只检查一次） */
 export function useAutoUpdateCheck(enabled: boolean) {
   useEffect(() => {
-    if (!enabled || autoChecked) return
+    if (!appConfig.app_auto_update || !enabled || autoChecked) return
     autoChecked = true
     checkForUpdates().catch((err) => console.warn('检查更新失败：', err))
   }, [enabled])
