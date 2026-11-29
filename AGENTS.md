@@ -2,6 +2,10 @@
 
 本文件定义 AI 编码助手在此仓库中应遵循的工作方式。
 
+## 定制分支规则
+
+在 `custom` 分支工作或处理官方代码同步时，必须先阅读并遵循根目录的 [CUSTOM_RULES.md](./CUSTOM_RULES.md)。
+
 ## 项目概况
 
 - React 19 + Vite + TypeScript 前端应用，使用 Zustand 状态管理、Tailwind CSS 样式。
